@@ -10,7 +10,7 @@
          justify-content:center; height:100vh; margin:0; }
   button { font-size:22px; padding:18px 36px; border:0; border-radius:40px;
            background:#19c37d; color:#000; }
-  #status { margin-top:20px; opacity:.7; }
+  #status { margin-top:20px; opacity:.7; text-align:center; padding:0 20px; }
 </style>
 </head>
 <body>
@@ -20,18 +20,44 @@
   import Vapi from "https://esm.sh/@vapi-ai/web";
   const PUBLIC_KEY = "a3d2fc6f-92d4-4247-9498-50cfd30100cb";
   const ASSISTANT_ID = "8855458a-f9d3-4860-a964-0ae8f1ce97f7";
+  const WEB_APP = "https://script.google.com/macros/s/AKfycbxJ_utWm-jmnXqdGvAK7R-XZX97aIKz4l6d0rVWwJbn6WtJ7j6QzL-OzlKr6Ke6HVBVjQ/exec";
 
   const vapi = new Vapi(PUBLIC_KEY);
   const btn = document.getElementById("btn");
   const status = document.getElementById("status");
   let active = false;
+  let summary = "";
 
-  btn.onclick = () => {
-    if (!active) { status.textContent = "מתחבר..."; vapi.start(ASSISTANT_ID); }
-    else { vapi.stop(); }
+  async function loadSummary() {
+    const key = location.hash.slice(1);
+    if (!key) return "";
+    try {
+      const r = await fetch(WEB_APP + "?key=" + encodeURIComponent(key));
+      const d = await r.json();
+      return d.summary || "";
+    } catch (e) { console.error(e); return ""; }
+  }
+
+  btn.onclick = async () => {
+    if (active) { vapi.stop(); return; }
+    btn.disabled = true;
+    status.textContent = "מכין את הסיכום...";
+    summary = await loadSummary();
+    status.textContent = "מתחבר...";
+    btn.disabled = false;
+    vapi.start(ASSISTANT_ID);
   };
-  vapi.on("call-start", () => { active = true; btn.textContent = "סיים שיחה"; status.textContent = "מדבר איתך"; });
-  vapi.on("call-end",   () => { active = false; btn.textContent = "דבר עם ג'רביס"; status.textContent = "השיחה הסתיימה"; });
+
+  vapi.on("call-start", () => {
+    active = true;
+    btn.textContent = "סיים שיחה";
+    status.textContent = "מדבר איתך";
+    const content = summary
+      ? "מידע עדכני על המשתמש, מג'ימייל וגוגל קלנדר. זה נתון אמיתי ואתה כן מורשה להשתמש בו:\n" + summary + "\n\nפתח במילים 'ערב טוב אדוני', הקרא בקצרה את הסיכום, ואז שאל אם יש משהו נוסף. אל תמציא מידע שלא כתוב כאן."
+      : "לא התקבל סיכום הערב. אמור לאדוני שאין סיכום כרגע, והצע לעזור בכל דבר אחר.";
+    vapi.send({ type: "add-message", message: { role: "system", content }, triggerResponseEnabled: true });
+  });
+  vapi.on("call-end", () => { active = false; btn.textContent = "דבר עם ג'רביס"; status.textContent = "השיחה הסתיימה"; });
   vapi.on("error", e => { status.textContent = "שגיאה, נסה שוב"; console.error(e); });
 </script>
 </body>

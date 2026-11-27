@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ג'רביס</title>
+<style>
+  body { background:#0b0f14; color:#e6edf3; font-family:sans-serif;
+         display:flex; flex-direction:column; align-items:center;
+         justify-content:center; height:100vh; margin:0; }
+  button { font-size:22px; padding:18px 36px; border:0; border-radius:40px;
+           background:#19c37d; color:#000; }
+  #status { margin-top:20px; opacity:.7; }
+</style>
+</head>
+<body>
+  <button id="btn">דבר עם ג'רביס</button>
+  <div id="status">מוכן</div>
+<script type="module">
+  import Vapi from "https://esm.sh/@vapi-ai/web";
+  const PUBLIC_KEY = "הדבק_כאן_Public_Key";
+  const ASSISTANT_ID = "הדבק_כאן_Assistant_ID";
+
+  const vapi = new Vapi(PUBLIC_KEY);
+  const btn = document.getElementById("btn");
+  const status = document.getElementById("status");
+  let active = false;
+
+  btn.onclick = () => {
+    if (!active) { status.textContent = "מתחבר..."; vapi.start(ASSISTANT_ID); }
+    else { vapi.stop(); }
+  };
+  vapi.on("call-start", () => { active = true; btn.textContent = "סיים שיחה"; status.textContent = "מדבר איתך"; });
+  vapi.on("call-end",   () => { active = false; btn.textContent = "דבר עם ג'רביס"; status.textContent = "השיחה הסתיימה"; });
+  vapi.on("error", e => { status.textContent = "שגיאה, נסה שוב"; console.error(e); });
+</script>
+</body>
+</html>

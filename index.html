@@ -44,8 +44,7 @@
     status.textContent = "מכין את הסיכום...";
     summary = await loadSummary();
     status.textContent = "מתחבר...";
-    btn.disabled = false;
-    vapi.start(ASSISTANT_ID);
+    btn.disabled = false;vapi.start(ASSISTANT_ID, { variableValues: { summary: summary || "אין סיכום כרגע" } });
   };
 
   vapi.on("call-start", () => {
@@ -55,7 +54,6 @@
     const content = summary
       ? "מידע עדכני על המשתמש, מג'ימייל וגוגל קלנדר. זה נתון אמיתי ואתה כן מורשה להשתמש בו:\n" + summary + "\n\nפתח במילים 'ערב טוב אדוני', הקרא בקצרה את הסיכום, ואז שאל אם יש משהו נוסף. אל תמציא מידע שלא כתוב כאן."
       : "לא התקבל סיכום הערב. אמור לאדוני שאין סיכום כרגע, והצע לעזור בכל דבר אחר.";
-    vapi.send({ type: "add-message", message: { role: "system", content }, triggerResponseEnabled: true });
   });
   vapi.on("call-end", () => { active = false; btn.textContent = "דבר עם ג'רביס"; status.textContent = "השיחה הסתיימה"; });
   vapi.on("error", e => { status.textContent = "שגיאה, נסה שוב"; console.error(e); });
